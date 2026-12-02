@@ -3,3 +3,4 @@ deps/
 backups/
 *.zip
 .DS_Store
+*.xcodeproj/xcuserdata/

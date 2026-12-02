@@ -134,8 +134,9 @@ passed.
 
 ## Build
 
-Needs Xcode (or the Command Line Tools) with a kernel-capable clang. Lilu and MacKernelSDK are only
-needed as headers/library for the build:
+Needs Xcode (or the Command Line Tools) with a kernel-capable clang. Lilu and MacKernelSDK are the
+only dependencies, and only as headers/library; no other kext sources are involved (the patch is
+applied in `AMFIPresence/kern_amfipresence.cpp`):
 
 ```sh
 make deps      # clones deps/Lilu and deps/MacKernelSDK (once)
@@ -148,6 +149,28 @@ If several Xcodes are installed, select the right one:
 DEVELOPER_DIR=/Applications/Xcode-26.6.0.app/Contents/Developer make
 ```
 
+### Xcode project
+
+`AMFIPresence.xcodeproj` builds the same bundle from the IDE:
+
+```sh
+make deps
+open AMFIPresence.xcodeproj
+```
+
+It carries the same settings as the Makefile, with one difference: Xcode's kernel-extension target
+generates the `kmod_info` record itself from `MODULE_NAME`, `MODULE_START` and `MODULE_STOP`, so
+`AMFIPresence/kern_info.c` is only used by the Makefile build and is not in the target. The project
+references `deps/Lilu` and `deps/MacKernelSDK`, so run `make deps` before opening it.
+
+To build without the IDE (verified with Xcode 26.6, Release builds with no warnings):
+
+```sh
+xcodebuild -project AMFIPresence.xcodeproj -scheme AMFIPresence -configuration Release build
+```
+
+Add `-derivedDataPath <dir>` only together with `-scheme`, which is why `-scheme` is above.
+
 The build compiles `AMFIPresence/kern_amfipresence.cpp`, Lilu's `plugin_start.cpp` and
 `AMFIPresence/kern_info.c` (the `kmod_info` record that Xcode would otherwise generate), links with
 `-mkernel -static -Wl,-kext` against MacKernelSDK's `libkmod.a`, and ad-hoc signs the bundle.
@@ -155,8 +178,8 @@ Undefined symbols (`lilu`, `LiluAPI`, `KernelPatcher`, `PE_parse_boot_argn`, …
 time by Lilu and the kernel, exactly like every other Lilu plugin.
 
 `Info.plist` deliberately does **not** list `com.apple.kpi.private`. `PE_parse_boot_argn` resolves
-from the kernel without it (same as [WhateverGreen][WhateverGreen]), and declaring that library makes
-macOS reject the bundle with *"Linking com.apple.kpi.private requires an Apple kext"*.
+from the kernel without it, and declaring that library makes macOS reject the bundle with
+*"Linking com.apple.kpi.private requires an Apple kext"*.
 
 ## Testing
 
@@ -268,12 +291,9 @@ kmutil showloaded --list-only | grep fakedamfi     # same UUID in the last colum
 - [vit9696][vit9696] and the [acidanthera][acidanthera] team for [Lilu][Lilu] and
   [MacKernelSDK][MacKernelSDK]; the plugin skeleton, boot-arg helpers and patching API are theirs.
 - [dhinakg][dhinakg] for [AMFIPass][AMFIPass], which documents the AMFI side of this problem.
-- Thanks to the [WhateverGreen][WhateverGreen] sources, used as the reference for which kernel
-  libraries a Lilu plugin should declare.
 
 [Lilu]: https://github.com/acidanthera/Lilu
 [MacKernelSDK]: https://github.com/acidanthera/MacKernelSDK
-[WhateverGreen]: https://github.com/acidanthera/WhateverGreen
 [AMFIPass]: https://github.com/dhinakg/AMFIPass
 [vit9696]: https://github.com/vit9696
 [acidanthera]: https://github.com/acidanthera
