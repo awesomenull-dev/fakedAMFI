@@ -4,7 +4,7 @@
 
 > [!WARNING]
 > DO NOT USE AMFIPASS AND AMFIPresence AT THE SAME TIME!
-> This result in fakedAMFI not working!
+> This result in AMFIPresence not working!
 
 A Lilu plugin that makes `AppleMobileFileIntegrity` report its TCC entitlement hardening as
 present, so privacy prompts (camera, microphone, screen recording, …) come back on a hackintosh
