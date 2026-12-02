@@ -1,30 +1,14 @@
 # AMFIPresence
 
-[The problem](#the-problem) · [How it works](#how-it-works) · [Install](#install) · [Configuration](#configuration) · [Build](#build) · [Testing](#testing) · [Troubleshooting](#troubleshooting)
+[The problem](#the-problem) · [Install](#install) · [Configuration](#configuration) · [Build](#build) · [Testing](#testing) · [Troubleshooting](#troubleshooting)
 
 > [!WARNING]
-> **This kext is for a machine that already boots with SIP's kext-signing bit disabled.**
-> It only changes what `AppleMobileFileIntegrity` reports to `tccd`; it does not re-enable
-> signature enforcement and it does not restore SIP. Keep a working OpenCore config and a way
-> back into your system before you add any kernel extension.
+> DO NOT USE AMFIPASS AND AMFIPresence AT THE SAME TIME!
+> This result in fakedAMFI not working!
 
 A Lilu plugin that makes `AppleMobileFileIntegrity` report its TCC entitlement hardening as
 present, so privacy prompts (camera, microphone, screen recording, …) come back on a hackintosh
 that had to give up the kext-signing bit.
-
-Bundle identifier: `com.awesomenull.fakedamfi`.
-
-## Compatibility
-
-| Component | Supported | Notes |
-| --- | --- | --- |
-| macOS | 10.14 – 26.x | Range declared in the plugin configuration (`Mojave` – `Tahoe`). Verified on 26.7.3. |
-| Kernel | 18.0.0+ | Verified on Darwin 25.6.0, `xnu-12377.161.15.701.48`. |
-| Lilu | 1.6.0+ | Verified with Lilu 1.7.3. Must load **before** the plugin. |
-| AMFI | 1.0.5 | The hook is symbol-based, see [limitations](#limitations). |
-| Boot arguments | `amfi=0x80 amfi_get_out_of_my_way=0x1` | Both are required. Any other boot leaves AMFI untouched. |
-| AMFIPass | **not compatible** | Do not inject both. See [troubleshooting](#troubleshooting). |
-| Architecture | `x86_64` | The Makefile builds `x86_64` only. |
 
 ## The problem
 
@@ -54,74 +38,21 @@ and for the requesting process's TCC entitlements, gets an answer it does not ex
 enforcing system, and silently declines to prompt instead of showing the "allow access to the
 camera" dialog.
 
-[AMFIPass][AMFIPass] solves the opposite problem (keep AMFI *enabled* while loading patched kexts).
+AMFIPass solves the opposite problem (keep AMFI *enabled* while loading patched kexts).
 It does not restore this flag when AMFI is out of the way.
-
-## How it works
-
-The plugin only does anything when **both** of these boot arguments are present, and every other
-boot is left untouched:
-
-```
-amfi=0x80 amfi_get_out_of_my_way=0x1
-```
-
-Without them the kext logs why it stayed inactive and returns from its Lilu plugin initialiser
-before it registers any kext-load callback, so AMFI is not resolved, patched or otherwise touched.
-
-On AMFI kext load it resolves and hooks
-
-```
-__ZN21ConfigurationSettings30enforceTCCEntitlementHardeningEv
-```
-
-and returns `true` from the hook, i.e. AMFI reports TCC entitlement hardening exactly like it does
-on a Mac where the kext-signing bit is set. Signature enforcement is **not** touched: binaries and
-kexts that `amfi=0x80` lets through are still accepted. Nothing is re-signed and no SIP/TCC database
-is modified.
-
-Optionally (mode `2`) it does the same for
-`__ZN21ConfigurationSettings33enforceICloudEntitlementHardeningEv`, which is cleared by the same SIP
-check.
-
-Verified symbols on the development machine (macOS 26.7.3, Darwin 25.6.0,
-`xnu-12377.161.15.701.48`, `AppleMobileFileIntegrity` 1.0.5):
-
-```
-_ZN21ConfigurationSettings30enforceTCCEntitlementHardeningEv
-__ZL23tccEntitlementHardening          (static int, read for logging)
-```
 
 ## Install
 
-OpenCore is the supported way to load it: it is the only path that links the plugin against a
-Lilu that is itself injected, see [troubleshooting](#troubleshooting).
+Only OpenCore is supported! Clover is untested.
 
 1. Copy `AMFIPresence.kext` to `EFI/OC/Kexts/`.
-2. Add it under `Kernel → Add`, **directly after** `Lilu.kext`:
-   `BundlePath = AMFIPresence.kext`, `ExecutablePath = Contents/MacOS/AMFIPresence`,
-   `PlistPath = Contents/Info.plist`, `MinKernel = 19.0.0`.
+2. Add it under `Kernel → Add`, **directly after** `Lilu.kext`
 3. Keep `Lilu.kext` at ≥ 1.6.0 and make sure it stays enabled and listed before the plugin.
-4. Make sure `AMFIPass.kext` is **not** injected at the same time.
-5. Reboot.
-
-The bundle is laid out like every other Lilu plugin:
-
-```
-AMFIPresence.kext
-└── Contents
-    ├── Info.plist          Lilu plugin, OSBundleLibraries: as.vit9696.Lilu
-    └── MacOS/AMFIPresence  x86_64 kext
-```
-
-Without OpenCore you can install into `/Library/Extensions` and rebuild the kext cache
-(`sudo kmutil install --update-all`), which needs the same relaxed SIP state — but that only works
-if Lilu is installed in a kext repository too, not injected from the ESP.
+4. Reboot.
 
 ## Configuration
 
-The kext's own arguments are only read after the `amfi=0x80 amfi_get_out_of_my_way=0x1` check has
-passed.
+fakedamfi boot args should be after amfi_get_out_of_my_way=0x1 and amfi=0x80!
 
 | Boot argument | Effect |
 | --- | --- |
@@ -134,52 +65,10 @@ passed.
 
 ## Build
 
-Needs Xcode (or the Command Line Tools) with a kernel-capable clang. Lilu and MacKernelSDK are the
-only dependencies, and only as headers/library; no other kext sources are involved (the patch is
-applied in `AMFIPresence/kern_amfipresence.cpp`):
-
 ```sh
 make deps      # clones deps/Lilu and deps/MacKernelSDK (once)
-make           # -> build/AMFIPresence.kext, ad-hoc signed
+xcodebuild or make build 
 ```
-
-If several Xcodes are installed, select the right one:
-
-```sh
-DEVELOPER_DIR=/Applications/Xcode-26.6.0.app/Contents/Developer make
-```
-
-### Xcode project
-
-`AMFIPresence.xcodeproj` builds the same bundle from the IDE:
-
-```sh
-make deps
-open AMFIPresence.xcodeproj
-```
-
-It carries the same settings as the Makefile, with one difference: Xcode's kernel-extension target
-generates the `kmod_info` record itself from `MODULE_NAME`, `MODULE_START` and `MODULE_STOP`, so
-`AMFIPresence/kern_info.c` is only used by the Makefile build and is not in the target. The project
-references `deps/Lilu` and `deps/MacKernelSDK`, so run `make deps` before opening it.
-
-To build without the IDE (verified with Xcode 26.6, Release builds with no warnings):
-
-```sh
-xcodebuild -project AMFIPresence.xcodeproj -scheme AMFIPresence -configuration Release build
-```
-
-Add `-derivedDataPath <dir>` only together with `-scheme`, which is why `-scheme` is above.
-
-The build compiles `AMFIPresence/kern_amfipresence.cpp`, Lilu's `plugin_start.cpp` and
-`AMFIPresence/kern_info.c` (the `kmod_info` record that Xcode would otherwise generate), links with
-`-mkernel -static -Wl,-kext` against MacKernelSDK's `libkmod.a`, and ad-hoc signs the bundle.
-Undefined symbols (`lilu`, `LiluAPI`, `KernelPatcher`, `PE_parse_boot_argn`, …) are resolved at load
-time by Lilu and the kernel, exactly like every other Lilu plugin.
-
-`Info.plist` deliberately does **not** list `com.apple.kpi.private`. `PE_parse_boot_argn` resolves
-from the kernel without it, and declaring that library makes macOS reject the bundle with
-*"Linking com.apple.kpi.private requires an Apple kext"*.
 
 ## Testing
 
@@ -191,8 +80,7 @@ row per permission, so you can see which prompts actually appear:
 open build/TCCProbe.app
 ```
 
-`--auto` asks for everything on launch and writes each verdict to the unified log, so the result can
-be read back instead of clicked through:
+`--auto` asks for everything on launch and writes each verdict to the unified log.
 
 ```sh
 open build/TCCProbe.app --args --auto
@@ -290,11 +178,8 @@ kmutil showloaded --list-only | grep fakedamfi     # same UUID in the last colum
 
 - [vit9696][vit9696] and the [acidanthera][acidanthera] team for [Lilu][Lilu] and
   [MacKernelSDK][MacKernelSDK]; the plugin skeleton, boot-arg helpers and patching API are theirs.
-- [dhinakg][dhinakg] for [AMFIPass][AMFIPass], which documents the AMFI side of this problem.
 
 [Lilu]: https://github.com/acidanthera/Lilu
 [MacKernelSDK]: https://github.com/acidanthera/MacKernelSDK
-[AMFIPass]: https://github.com/dhinakg/AMFIPass
 [vit9696]: https://github.com/vit9696
 [acidanthera]: https://github.com/acidanthera
-[dhinakg]: https://github.com/dhinakg
