@@ -1,0 +1,5 @@
+build/
+deps/
+backups/
+*.zip
+.DS_Store

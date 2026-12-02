@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>TCCProbe</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.awesomenull.tccprobe</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>TCCProbe</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>12.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>TCC probe: asks System Events for a process name to test the Automation prompt.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>TCC probe: tests the Bluetooth privacy prompt.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>TCC probe: tests the Calendar privacy prompt.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>TCC probe: tests the camera privacy prompt.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>TCC probe: tests the Contacts privacy prompt.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>TCC probe: tests the Local Network privacy prompt.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_http._tcp</string>
+	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TCC probe: tests the Location privacy prompt.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>TCC probe: tests the microphone privacy prompt.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TCC probe: tests the Photos privacy prompt.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>TCC probe: tests the Reminders privacy prompt.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+</dict>
+</plist>
